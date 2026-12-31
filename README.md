@@ -19,6 +19,19 @@ Each partner can be associated with multiple ledger documents.
 Match allocations link bank movements to ledger documents and record allocated amounts.
 Discrepancy flags capture issues related to a document or a movement.
 
+## Testing
+
+Unit tests live under `app/tests/` and use an isolated in-memory SQLite database (`create_engine("sqlite:///:memory:")`) so they never touch the configured database:
+
+- `reconciliation_test.py` — reference/partner matching, no-match exceptions, and remaining movement calculation.
+- `flags_test.py` — `PARTIAL_PAYMENT`, `OVERDUE`, `delta_amount` checks, and duplicate prevention on repeated runs.
+- `upsert.py` (or `upsert_test.py`) — idempotent upserts for counterparties, ledger documents, and bank movements on isolated SQLite sessions.
+
+End-to-end checks were also verified against Odoo (`INV/2026/00013` and `INV/2026/00014`) via `sync` → `flags` → `report`, confirming that payments only update `amount_residual` and trigger `PARTIAL_PAYMENT` once reconciled in Odoo.
+
+```bash
+python -m pytest -q app\tests
+```
 
 ## Quick Start
 
@@ -35,3 +48,5 @@ python -m app.report
 **Complete counterparty coverage in sync**: Fetch missing partner_id values referenced by bank lines (such as opening-balance contacts excluded by supplier_rank / customer_rank filters) via a targeted res.partner lookup.
 
 **Credit notes & pagination**: Extend fetch_invoices to handle out_refund / in_refund cleanly and paginate automatically when the length of rows is equal to the limit.
+
+Project status: **finished**
